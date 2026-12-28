@@ -19,15 +19,12 @@ export const parseCommentsToken = (
     return null;
   }
   const totalText: string = targetPanel.contextualInfo.runs[0].text;
-  console.log({ totalText });
   const TOP_token: string =
     targetPanel.menu.sortFilterSubMenuRenderer.subMenuItems[0].serviceEndpoint
       .continuationCommand.token;
-  console.log({ TOP_token });
   const Newest_token: string =
     targetPanel.menu.sortFilterSubMenuRenderer.subMenuItems[1].serviceEndpoint
       .continuationCommand.token;
-  console.log({ Newest_token });
   return {
     total: totalText,
     token: sort === "top" ? TOP_token : Newest_token,
@@ -42,16 +39,11 @@ export const parseComments = (initdata: any) => {
     const continuationItems =
       initdata.onResponseReceivedEndpoints[1].reloadContinuationItemsCommand
         .continuationItems; //[21]
-    
-        // fs.writeFileSync("./continuationItems.json",JSON.stringify(continuationItems),{encoding:"utf8"})
-
     continuationItems.forEach(
       (
         c: { commentThreadRenderer: any; continuationItemRenderer: any },
         i: number
       ) => {
-        // console.log(c.commentThreadRenderer);
-        console.log("=========itr:", i);
         if (c.commentThreadRenderer) {
           const ID =
             c.commentThreadRenderer.commentViewModel.commentViewModel.commentId;
@@ -123,9 +115,6 @@ export const parseCommentsNext = (initdata: any) => {
     const continuationItems =
       initdata.onResponseReceivedEndpoints[0].appendContinuationItemsAction
         .continuationItems; //[21]
-    
-        // fs.writeFileSync("./continuationItems.json",JSON.stringify(continuationItems),{encoding:"utf8"})
-
     continuationItems.forEach(
       (
         c: { commentThreadRenderer: any; continuationItemRenderer: any },

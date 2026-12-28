@@ -1,5 +1,6 @@
 import {
   Column,
+  getMaterialColors,
   Icon,
   IconButton,
   RNHostView,
@@ -12,16 +13,20 @@ import {
   fillMaxWidth,
   height,
   padding,
+  weight,
 } from '@expo/ui/jetpack-compose/modifiers';
-import type { RefObject } from 'react';
+import { type RefObject, useCallback, useMemo, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { THEME_SEED_COLOR } from '@/components/MaterialHost';
+import { CommentsSection } from '@/components/player/CommentsSection';
 import { PLAYER_BASE_URL } from '@/lib/playerHtml';
 import { YoPlayerView, type YoPlayerViewRef } from '@/modules/yo-player-view';
+import { usePlayerStore } from '@/zustand/playerStore';
+import { useThemeStore } from '@/zustand/themeStore';
 
-const CHEVRON_DOWN_ICON = require('@/assets/icons/ic_chevron_down.xml');
-const BACK_ICON = require('@/assets/icons/ic_arrow_back.xml');
+const COMMENT_ICON = require('@/assets/icons/ic_comment.xml');
 
 type VideoPlayerPageProps = {
   playerRef: RefObject<YoPlayerViewRef | null>;
@@ -40,6 +45,26 @@ export default function VideoPlayerPage({
   const { width: screenWidth } = useWindowDimensions();
   const videoHeight = Math.round((screenWidth * 9) / 16);
 
+  const colorScheme = useThemeStore((s) => s.colorScheme);
+  const videoId = usePlayerStore((s) => s.videoId);
+  const title = usePlayerStore((s) => s.title);
+  const author = usePlayerStore((s) => s.author);
+
+  const colors = useMemo(
+    () =>
+      getMaterialColors({
+        scheme: colorScheme,
+        seedColor: THEME_SEED_COLOR,
+      }),
+    [colorScheme],
+  );
+
+  const [showComments, setShowComments] = useState(false);
+
+  const handleToggleComments = useCallback(() => {
+    setShowComments((prev) => !prev);
+  }, []);
+
   return (
     <Surface modifiers={[fillMaxSize()]}>
       <Column
@@ -47,30 +72,6 @@ export default function VideoPlayerPage({
           fillMaxSize(),
           padding(0, insets.top + 8, 0, insets.bottom),
         ]}>
-        <Row
-          verticalAlignment="center"
-          horizontalArrangement="spaceBetween"
-          modifiers={[fillMaxWidth(), padding(16, 0, 16, 8)]}>
-          <IconButton onClick={onMinimize}>
-            <Icon
-              source={BACK_ICON}
-              contentDescription="Back"
-            />
-          </IconButton>
-          <Text
-            maxLines={1}
-            overflow="ellipsis"
-            style={{ typography: 'titleMedium' }}>
-            Video
-          </Text>
-          <IconButton onClick={onMinimize}>
-            <Icon
-              source={CHEVRON_DOWN_ICON}
-              contentDescription="Minimize player"
-            />
-          </IconButton>
-        </Row>
-
         <RNHostView modifiers={[fillMaxWidth(), height(videoHeight)]}>
           <View style={styles.playerWrap}>
             <YoPlayerView
@@ -83,15 +84,44 @@ export default function VideoPlayerPage({
           </View>
         </RNHostView>
 
-        {/*
-          Previous video player controls kept commented out for now:
-          - URL/ID TextInput + Load Button
-          - Error Box
-          - Metadata row (title, author, playerState badge)
-          - Seek Slider + time labels
-          - -10s / Play-Pause / +10s buttons
-          - Playback rate chips (0.75x, 1x, 1.25x, 1.5x, 2x)
-        */}
+        <Row
+          verticalAlignment="center"
+          horizontalArrangement="spaceBetween"
+          modifiers={[fillMaxWidth(), padding(16, 12, 8, 12)]}>
+          <Column
+            verticalArrangement={{ spacedBy: 4 }}
+            modifiers={[weight(1)]}>
+            <Text
+              maxLines={2}
+              overflow="ellipsis"
+              style={{ typography: 'titleMedium', fontWeight: 'bold' }}>
+              {title || 'Untitled'}
+            </Text>
+            {author ? (
+              <Text
+                maxLines={1}
+                overflow="ellipsis"
+                color={colors.onSurfaceVariant}
+                style={{ typography: 'bodyMedium' }}>
+                {author}
+              </Text>
+            ) : null}
+          </Column>
+
+          <IconButton onClick={handleToggleComments}>
+            <Icon
+              source={COMMENT_ICON}
+              tint={showComments ? colors.primary : undefined}
+              contentDescription="Toggle comments"
+            />
+          </IconButton>
+        </Row>
+
+        <CommentsSection
+          visible={showComments}
+          videoId={videoId}
+          subtitleColor={colors.onSurfaceVariant}
+        />
       </Column>
     </Surface>
   );
