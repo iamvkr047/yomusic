@@ -6,7 +6,7 @@ import {
   Text,
 } from '@expo/ui/jetpack-compose';
 import { useMemo } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useLayoutStore } from '@/zustand/layoutStore';
@@ -32,6 +32,10 @@ export default function BottomNav({ state, navigateToTab }: BottomNavProps) {
   const activeRoute = state.routes[state.index]?.name;
   const setTabBarHeight = useLayoutStore((s) => s.setTabBarHeight);
   const insets = useSafeAreaInsets();
+  const bottomPadding =
+    Platform.OS === 'android' && Number(Platform.Version) < 35
+      ? insets.bottom
+      : 0;
   const colorScheme = useThemeStore((s) => s.colorScheme);
 
   const colors = useMemo(
@@ -47,7 +51,7 @@ export default function BottomNav({ state, navigateToTab }: BottomNavProps) {
     <View
       style={{
         width: '100%',
-        paddingBottom: insets.bottom,
+        paddingBottom: bottomPadding,
         backgroundColor: colors.surfaceContainer,
       }}
       onLayout={(event) => {

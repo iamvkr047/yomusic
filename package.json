@@ -1,6 +1,6 @@
 {
   "name": "yomusic",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.2.0",

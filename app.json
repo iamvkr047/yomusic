@@ -2,7 +2,7 @@
   "expo": {
     "name": "YoMusic",
     "slug": "YoMusic",
-    "version": "3.0.0",
+    "version": "3.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "yomusic",
@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.yomusic.app",
-      "versionCode":1,
+      "versionCode":2,
       "permissions": [
         "INTERNET",
         "WAKE_LOCK",
