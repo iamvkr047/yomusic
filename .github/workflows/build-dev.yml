@@ -1,0 +1,94 @@
+name: Android Dev Build (APK)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    name: Build dev-client APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      # ── Checkout ────────────────────────────────────────────────────────────
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ── Java ────────────────────────────────────────────────────────────────
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      # ── Node / pnpm ─────────────────────────────────────────────────────────
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Enable corepack & install pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@12.29.0 --activate
+
+      # pnpm must run BEFORE prebuild so expo-dev-client's native module
+      # is present in node_modules when the config plugins are executed.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # ── Expo prebuild ────────────────────────────────────────────────────────
+      # expo-dev-client auto-registers itself as a config plugin (no manual
+      # entry in app.json needed). Any local Expo modules in modules/ are
+      # autolinked automatically during prebuild.
+      - name: Run expo prebuild (Android only)
+        run: npx expo prebuild --platform android --clean --no-install
+        env:
+          CI: true
+
+      # ── Gradle build ─────────────────────────────────────────────────────────
+      - name: Make gradlew executable
+        run: chmod +x android/gradlew
+
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-
+
+      - name: Build debug APK (dev client)
+        working-directory: android
+        run: ./gradlew assembleDebug -PreactNativeArchitectures=arm64-v8a --stacktrace
+        env:
+          NODE_ENV: development
+          GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.parallel=true -Dorg.gradle.configureondemand=true"
+
+      # ── Upload artifact ───────────────────────────────────────────────────────
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-devclient
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+
+      # ── Build summary ─────────────────────────────────────────────────────────
+      - name: Build summary
+        if: success()
+        run: |
+          echo "### ✅ Dev Build APK ready!" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Download **app-debug-devclient** from the **Artifacts** section above." >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "#### After installing the APK on your device:" >> $GITHUB_STEP_SUMMARY
+          echo "1. Run \`pnpm start\` on your PC (starts Metro bundler)" >> $GITHUB_STEP_SUMMARY
+          echo "2. Make sure device and PC are on the same WiFi" >> $GITHUB_STEP_SUMMARY
+          echo "3. Open the app → enter your PC's local IP when prompted" >> $GITHUB_STEP_SUMMARY
+          echo "4. JS changes hot-reload instantly — no rebuild needed" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "#### Rebuild on GH Actions only when:" >> $GITHUB_STEP_SUMMARY
+          echo "- Adding a new native package" >> $GITHUB_STEP_SUMMARY
+          echo "- Changing \`modules/yo-player-view/\` native code" >> $GITHUB_STEP_SUMMARY
+          echo "- Changing \`app.json\` native config" >> $GITHUB_STEP_SUMMARY
